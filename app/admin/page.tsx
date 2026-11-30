@@ -1,150 +1,76 @@
-'use client';
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/admin";
+import ProductForm from "./products/ProductForm";
+import DeleteProductButton from "./products/DeleteProductButton";
 
-import { useState } from 'react';
+export default async function AdminDashboard() {
+  const adminCheck = await requireAdmin();
 
-export default function AdminDashboard() {
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [price, setPrice] = useState('');
-  const [file, setFile] = useState<File | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [statusMessage, setStatusMessage] = useState('');
+  if (!adminCheck.authenticated) {
+    redirect("/auth/login?returnTo=/admin");
+  }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!file) {
-      setStatusMessage('Please select an image file.');
-      return;
-    }
+  if (!adminCheck.isAdmin) {
+    return (
+      <div className="p-10 max-w-2xl mx-auto text-center">
+        <h1 className="text-3xl font-bold text-white mb-4">Admin Dashboard</h1>
+        <p className="bg-white text-red-700 border border-red-200 rounded-lg p-4">
+          You are signed in as {adminCheck.email}, which is not an admin account.
+        </p>
+      </div>
+    );
+  }
 
-    try {
-      setLoading(true);
-      setStatusMessage('Uploading image...');
-      let imageUrl = '';
-
-      const uploadResponse = await fetch('/api/upload', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: file.name, contentType: file.type }),
-      });
-
-      if (!uploadResponse.ok) {
-        const safeFileName = encodeURIComponent(file.name);
-        imageUrl = `https://public.blob.vercel-storage.com/${safeFileName}`;
-      } else {
-        const uploadData = await uploadResponse.json();
-        imageUrl = uploadData.url;
-      }
-
-      setStatusMessage('Creating product in Stripe and Database...');
-      const productResponse = await fetch('/api/products', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          description,
-          price: parseFloat(price),
-          imageUrl,
-        }),
-      });
-
-      if (!productResponse.ok) {
-        throw new Error('Failed to create product in Database/Stripe');
-      }
-
-      setStatusMessage('Success! Product created in Stripe and Database.');
-
-      setTitle('');
-      setDescription('');
-      setPrice('');
-      setFile(null);
-    } catch (error) {
-      console.error(error);
-      setStatusMessage('Error: ' + (error as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const products = await prisma.product.findMany({ orderBy: { createdAt: "desc" } });
 
   return (
-    <div className="p-10 max-w-2xl mx-auto">
-      <h1 className="text-3xl font-bold text-white mb-6">Admin Dashboard</h1>
+    <div className="p-10 max-w-4xl mx-auto space-y-10">
+      <ProductForm />
 
-      <div className="bg-white p-6 rounded-lg shadow-md border border-gray-200 text-gray-900">
-        <h2 className="text-xl font-semibold text-gray-800 mb-4">Add New Product</h2>
+      <section>
+        <h2 className="text-2xl font-bold text-white mb-4">Existing Products</h2>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Product Title
-            </label>
-            <input
-              type="text"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Wireless Headphones"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-900 placeholder-gray-400"
-              required
-            />
-          </div>
+        {products.length === 0 ? (
+          <p className="text-gray-300">No products yet. Create one above.</p>
+        ) : (
+          <div className="bg-white rounded-lg shadow-md border border-gray-200 divide-y divide-gray-100">
+            {products.map((product) => (
+              <div key={product.id} className="flex items-center gap-4 p-4">
+                {product.imageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={product.imageUrl}
+                    alt={product.title}
+                    className="w-16 h-16 object-cover rounded-md flex-shrink-0"
+                  />
+                ) : (
+                  <div className="w-16 h-16 bg-gray-100 rounded-md flex-shrink-0 flex items-center justify-center text-xs text-gray-400">
+                    No Image
+                  </div>
+                )}
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Description
-            </label>
-            <textarea
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Product description..."
-              rows={3}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-900 placeholder-gray-400"
-              required
-            />
-          </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-gray-900 truncate">{product.title}</p>
+                  <p className="text-sm text-gray-500 truncate">{product.description}</p>
+                  <p className="text-sm font-bold text-blue-600">${product.price.toFixed(2)}</p>
+                </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Price ($)
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              value={price}
-              onChange={(e) => setPrice(e.target.value)}
-              placeholder="99.99"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-gray-900 placeholder-gray-400"
-              required
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Product Image
-            </label>
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => setFile(e.target.files?.[0] || null)}
-              className="w-full text-sm text-gray-700 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
-              required
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md transition duration-200 disabled:bg-gray-400"
-          >
-            {loading ? 'Processing...' : 'Create Product'}
-          </button>
-        </form>
-
-        {statusMessage && (
-          <div className="mt-4 p-3 rounded-md bg-blue-50 text-blue-900 text-sm break-all font-mono border border-blue-200">
-            {statusMessage}
+                <div className="flex flex-col items-end gap-2 flex-shrink-0">
+                  <Link
+                    href={`/admin/products/${product.id}/edit`}
+                    className="text-sm font-medium text-blue-600 hover:text-blue-700"
+                  >
+                    Edit
+                  </Link>
+                  <DeleteProductButton id={product.id} title={product.title} />
+                </div>
+              </div>
+            ))}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

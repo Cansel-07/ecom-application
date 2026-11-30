@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Auth0Provider } from "@auth0/nextjs-auth0/client";
 import { CartProvider } from "./context/CartContext";
+import Navbar from "./components/Navbar";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Ecom Application",
-  description: "E-commerce application for Lesson 40",
+  title: "MiniCommerce",
+  description: "E-commerce application built with Next.js, Auth0 and Stripe.",
 };
 
 export default function RootLayout({
@@ -18,7 +19,8 @@ export default function RootLayout({
       <Auth0Provider>
         <body className="antialiased bg-gray-50 text-gray-900 min-h-screen">
           <CartProvider>
-            {children}
+            <Navbar />
+            <main>{children}</main>
           </CartProvider>
         </body>
       </Auth0Provider>

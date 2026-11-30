@@ -1,8 +1,8 @@
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '@/lib/prisma';
 import ProductCard from './components/ProductCard';
-import Link from 'next/link';
 
-const prisma = new PrismaClient();
+// Always render on request so products added via the admin panel show up immediately.
+export const dynamic = 'force-dynamic';
 
 export default async function Home() {
   const products = await prisma.product.findMany({
@@ -11,24 +11,9 @@ export default async function Home() {
 
   return (
     <main className="p-8 max-w-7xl mx-auto min-h-screen">
-      <header className="flex flex-col sm:flex-row justify-between items-center mb-10 gap-4">
-        <div>
-          <h1 className="text-4xl font-extrabold text-gray-900">Discover Products</h1>
-          <p className="text-gray-500 mt-2">Find the best items and add them to your cart.</p>
-        </div>
-        
-        <div className="flex items-center gap-4">
-          <Link href="/admin" className="text-blue-600 hover:underline font-medium px-4 py-2 border border-blue-600 rounded-full hover:bg-blue-50 transition-colors">
-            ⚙️ Admin Panel
-          </Link>
-          <Link 
-            href="/cart" 
-            className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2 px-6 rounded-full shadow-md transition-all hover:-translate-y-0.5 flex items-center gap-2"
-          >
-            <span>🛒</span>
-            <span>Go to Cart</span>
-          </Link>
-        </div>
+      <header className="mb-10">
+        <h1 className="text-4xl font-extrabold text-gray-900">Discover Products</h1>
+        <p className="text-gray-500 mt-2">Find the best items and add them to your cart.</p>
       </header>
 
       {products.length === 0 ? (
