@@ -1,74 +1,49 @@
-import { auth0 } from "@/lib/auth0";
-import { getStorefrontProducts } from "@/lib/store";
-import ProductImage from "./components/ProductImage";
+import { PrismaClient } from '@prisma/client';
+import ProductCard from './components/ProductCard';
+import Link from 'next/link';
 
-// Always render on request so products added via the admin API show up immediately.
-export const dynamic = "force-dynamic";
+const prisma = new PrismaClient();
 
 export default async function Home() {
-  // Public page: the session is only read to personalize the hero, never to block access.
-  const session = await auth0.getSession();
-  const user = session?.user;
-  const products = getStorefrontProducts();
+  const products = await prisma.product.findMany({
+    orderBy: { createdAt: 'desc' },
+  });
 
   return (
-    <>
-      <section className="border-b border-line bg-surface">
-        <div className="mx-auto max-w-7xl px-4 py-16 text-center sm:px-6 sm:py-20 lg:px-8">
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-            {user ? `Welcome back, ${user.given_name ?? user.name ?? "shopper"}!` : "Welcome to MiniCommerce"}
-          </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-lg text-muted">
-            Discover handpicked products. Browsing is open to everyone — create an account to manage your profile and
-            shipping address.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <a href="#products" className="btn btn-secondary">
-              Browse products
-            </a>
-            {user ? (
-              <a href="/profile" className="btn btn-primary">
-                Go to my profile
-              </a>
-            ) : (
-              <a href="/auth/login?screen_hint=signup" className="btn btn-primary">
-                Create a free account
-              </a>
-            )}
-          </div>
+    <main className="p-8 max-w-7xl mx-auto min-h-screen">
+      <header className="flex flex-col sm:flex-row justify-between items-center mb-10 gap-4">
+        <div>
+          <h1 className="text-4xl font-extrabold text-gray-900">Discover Products</h1>
+          <p className="text-gray-500 mt-2">Find the best items and add them to your cart.</p>
         </div>
-      </section>
+        
+        <div className="flex items-center gap-4">
+          <Link href="/admin" className="text-blue-600 hover:underline font-medium px-4 py-2 border border-blue-600 rounded-full hover:bg-blue-50 transition-colors">
+            ⚙️ Admin Panel
+          </Link>
+          <Link 
+            href="/cart" 
+            className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2 px-6 rounded-full shadow-md transition-all hover:-translate-y-0.5 flex items-center gap-2"
+          >
+            <span>🛒</span>
+            <span>Go to Cart</span>
+          </Link>
+        </div>
+      </header>
 
-      <section id="products" className="scroll-mt-20 px-4 py-14 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          <h2 className="mb-6 text-2xl font-bold tracking-tight">Featured products</h2>
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((product) => (
-              <article
-                key={product.id}
-                className="card group overflow-hidden transition-all duration-200 hover:-translate-y-1 hover:shadow-lg"
-              >
-                <div className="relative h-48 overflow-hidden bg-surface-muted">
-                  <ProductImage src={product.imageUrl} alt={product.title} />
-                  <span className="absolute left-3 top-3 rounded-md bg-surface/90 px-2 py-1 text-xs font-semibold uppercase tracking-tight text-muted">
-                    {product.category}
-                  </span>
-                </div>
-                <div className="p-5">
-                  <h3 className="text-lg font-semibold leading-tight">{product.title}</h3>
-                  <p className="mt-1 line-clamp-2 text-sm text-muted">{product.description}</p>
-                  <p className="mt-4 text-xl font-bold text-primary">
-                    {product.price.amount.toLocaleString("en-US", {
-                      style: "currency",
-                      currency: product.price.currency,
-                    })}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
+      {products.length === 0 ? (
+        <div className="text-center py-20 bg-white rounded-2xl border border-gray-200 shadow-sm">
+          <span className="text-5xl">🛍️</span>
+          <h3 className="text-2xl font-bold mt-4 text-gray-800">No products yet</h3>
+          <p className="text-gray-500 mt-2">Check back later or add some from the Admin panel.</p>
         </div>
-      </section>
-    </>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {products.map((product: any) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+      )}
+    </main>
   );
 }
