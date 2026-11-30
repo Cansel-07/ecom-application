@@ -1,0 +1,46 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+type ProductImage {
+  path      String
+  alt       String
+  sortOrder Int
+}
+
+model Product {
+  id              String        @id @default(auto()) @map("_id") @db.ObjectId
+  title           String
+  description     String
+  priceAmount     Int
+  currency        String        @default("USD")
+  sku             String        @unique
+  status          ProductStatus @default(ACTIVE)
+  stock           Int           @default(0)
+  images          ProductImage[]
+  stripeProductId String?
+  stripePriceId   String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model Order {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId          String?
+  userEmail       String
+  stripeSessionId String   @unique
+  totalAmount     Float
+  items           Json
+  createdAt       DateTime @default(now())
+}
