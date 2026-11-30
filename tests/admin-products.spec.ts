@@ -15,9 +15,8 @@ test.describe('Admin Dashboard - Product Creation', () => {
     await expect(page.getByRole('heading', { name: 'Admin Dashboard' })).toBeVisible();
 
     const titleInput = page.getByPlaceholder('e.g. Wireless Headphones');
-    await titleInput.click();
-    await titleInput.pressSequentially('E2E Test Product', { delay: 50 });
-    
+    await titleInput.fill('E2E Test Product');
+
     await page.getByPlaceholder('Product description...').fill('This is a test product created by Playwright.');
     await page.getByPlaceholder('99.99').fill('199.99');
 
