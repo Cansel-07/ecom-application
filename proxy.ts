@@ -3,6 +3,9 @@ import { auth0 } from "./lib/auth0";
 
 // Only these areas require a session. Everything else (home page, product
 // browsing, /auth/* routes) stays public so guests can use the store.
+// Admin authorization (ADMIN_EMAILS allow-list) is enforced separately in
+// app/admin/layout.tsx and lib/admin.ts#requireAdmin — this middleware only
+// guarantees the visitor is *logged in* before those checks run.
 const PROTECTED_PAGES = ["/profile", "/admin"];
 const PROTECTED_APIS = ["/api/profile", "/api/admin"];
 
