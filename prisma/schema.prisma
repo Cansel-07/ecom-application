@@ -7,12 +7,32 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum ProductStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+/// Embedded (not a separate collection) — MongoDB stores these inline on the Product document.
+type ProductImage {
+  path      String
+  alt       String
+  sortOrder Int
+}
+
 model Product {
-  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  id          String        @id @default(auto()) @map("_id") @db.ObjectId
   title       String
   description String
-  price       Float
-  imageUrl    String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  // Whole cents (e.g. 1999 for $19.99) to avoid floating point rounding issues.
+  priceAmount Int
+  currency    String        @default("USD")
+  sku         String        @unique
+  status      ProductStatus @default(DRAFT)
+  stock       Int           @default(0)
+  // Only the relative Vercel Blob path is stored here (e.g. "products/abc-headphones.png");
+  // the full URL is built on demand via lib/images.ts#getImageUrl.
+  images      ProductImage[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
 }
