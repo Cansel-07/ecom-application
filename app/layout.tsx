@@ -9,11 +9,7 @@ export const metadata: Metadata = {
   description: "E-commerce application built with Next.js, Auth0 and Stripe.",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <Auth0Provider>
