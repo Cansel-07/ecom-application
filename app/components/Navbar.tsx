@@ -64,3 +64,32 @@ export default function Navbar() {
     </header>
   );
 }
+
+export function Avatar({
+  name,
+  picture,
+  size = 32,
+}: {
+  name?: string | null;
+  picture?: string | null;
+  size?: number;
+}) {
+  const style = { width: size, height: size };
+  return picture ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={picture}
+      alt=""
+      style={style}
+      className="rounded-full border border-gray-200 object-cover"
+      referrerPolicy="no-referrer"
+    />
+  ) : (
+    <span
+      style={style}
+      className="inline-flex items-center justify-center rounded-full bg-blue-50 font-semibold text-blue-600"
+    >
+      {(name ?? "?").charAt(0).toUpperCase()}
+    </span>
+  );
+}
