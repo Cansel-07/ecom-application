@@ -8,11 +8,7 @@ export const metadata: Metadata = {
   description: "E-commerce application for Lesson 40",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <Auth0Provider>
