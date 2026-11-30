@@ -1,66 +1,52 @@
 import { NextResponse } from "next/server";
-import { PrismaClient } from "@prisma/client";
-import Stripe from "stripe";
+import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/admin";
+import { ProductDataSchema } from "@/lib/productSchema";
+import { createProduct } from "@/lib/productService";
 
-const prisma = new PrismaClient();
+// GET /api/products — public. Storefront browsing must stay open to
+// unauthenticated visitors, so only ACTIVE products are exposed here
+// unless the caller is an authenticated admin asking for everything.
+export async function GET(req: Request) {
+  const { searchParams } = new URL(req.url);
+  const wantsAll = searchParams.get("all") === "true";
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: "2026-07-29.dahlia",
-});
-
-function isValidHttpUrl(stringUrl?: string) {
-  if (!stringUrl) return false;
-  try {
-    const url = new URL(stringUrl);
-    return url.protocol === "http:" || url.protocol === "https:";
-  } catch {
-    return false;
+  let includeAll = false;
+  if (wantsAll) {
+    const { isAdmin } = await requireAdmin();
+    includeAll = isAdmin;
   }
+
+  const products = await prisma.product.findMany({
+    where: includeAll ? undefined : { status: "ACTIVE" },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return NextResponse.json(products);
 }
 
+// POST /api/products — admin only. Creates the product in MongoDB and
+// registers the matching Stripe Product/Price.
 export async function POST(req: Request) {
-  try {
-    const body = await req.json();
-    const { title, description, price, imageUrl } = body;
+  const { isAdmin } = await requireAdmin();
+  if (!isAdmin) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
-    if (!title || !description || !price) {
-      return NextResponse.json(
-        { error: "Title, description, and price are required." },
-        { status: 400 }
-      );
-    }
-
-    const validImages = isValidHttpUrl(imageUrl) ? [imageUrl] : [];
-
-    const stripeProduct = await stripe.products.create({
-      name: title,
-      description: description,
-      images: validImages,
-    });
-
-    const stripePrice = await stripe.prices.create({
-      product: stripeProduct.id,
-      unit_amount: Math.round(Number(price) * 100),
-      currency: "usd",
-    });
-
-    const newProduct = await prisma.product.create({
-      data: {
-        title,
-        description,
-        price: Number(price),
-        imageUrl: imageUrl || null,
-        stripeProductId: stripeProduct.id,
-        stripePriceId: stripePrice.id,
-      },
-    });
-
-    return NextResponse.json(newProduct, { status: 201 });
-  } catch (error) {
-    console.error("Error creating product in Stripe/MongoDB:", error);
+  const body = await req.json();
+  const parsed = ProductDataSchema.safeParse(body);
+  if (!parsed.success) {
     return NextResponse.json(
-      { error: "Failed to create product" },
-      { status: 500 }
+      { error: "Invalid product payload", issues: parsed.error.flatten().fieldErrors },
+      { status: 400 }
     );
+  }
+
+  try {
+    const product = await createProduct(parsed.data);
+    return NextResponse.json(product, { status: 201 });
+  } catch (error) {
+    console.error("Error creating product:", error);
+    return NextResponse.json({ error: "Failed to create product" }, { status: 500 });
   }
 }

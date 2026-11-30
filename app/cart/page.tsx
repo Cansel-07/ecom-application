@@ -4,6 +4,7 @@ import { useCart } from '../context/CartContext';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useUser } from '@auth0/nextjs-auth0/client';
+import { formatMoney } from '@/lib/money';
 
 export default function CartPage() {
   const { cartItems, removeFromCart, cartTotal } = useCart();
@@ -75,7 +76,9 @@ export default function CartPage() {
               </div>
             </div>
             <div className="flex flex-col items-end gap-2">
-              <p className="font-bold text-xl text-gray-900">${(item.price * item.quantity).toFixed(2)}</p>
+              <p className="font-bold text-xl text-gray-900">
+                {formatMoney(item.priceAmount * item.quantity, item.currency)}
+              </p>
               <button
                 onClick={() => removeFromCart(item.id)}
                 className="text-sm text-red-500 hover:text-red-700 font-medium"
@@ -88,7 +91,10 @@ export default function CartPage() {
 
         <div className="mt-6 flex flex-col sm:flex-row justify-between items-center pt-6 border-t border-gray-200 gap-4">
           <div className="text-xl text-gray-600">
-            Total amount: <span className="text-3xl font-black text-gray-900 ml-2">${cartTotal.toFixed(2)}</span>
+            Total amount:{' '}
+            <span className="text-3xl font-black text-gray-900 ml-2">
+              {formatMoney(cartTotal, cartItems[0]?.currency ?? 'USD')}
+            </span>
           </div>
           <button
             onClick={handleCheckout}

@@ -1,11 +1,14 @@
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '@/lib/prisma';
 import ProductCard from './components/ProductCard';
 import Link from 'next/link';
 
-const prisma = new PrismaClient();
+// Product listing/stock changes constantly (checkout, admin CRUD), so this
+// page must always hit the database instead of being frozen at build time.
+export const dynamic = 'force-dynamic';
 
 export default async function Home() {
   const products = await prisma.product.findMany({
+    where: { status: 'ACTIVE' },
     orderBy: { createdAt: 'desc' },
   });
 
@@ -39,7 +42,7 @@ export default async function Home() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {products.map((product: any) => (
+          {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>

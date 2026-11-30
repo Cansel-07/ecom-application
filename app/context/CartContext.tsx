@@ -5,9 +5,10 @@ import { createContext, useContext, useState, ReactNode } from 'react';
 export interface CartItem {
   id: string;
   title: string;
-  price: number;
+  priceAmount: number;
+  currency: string;
   imageUrl?: string;
-  stripePriceId: string; 
+  stripePriceId: string;
   quantity: number;
 }
 
@@ -42,7 +43,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clearCart = () => setCartItems([]);
 
-  const cartTotal = cartItems.reduce((total, item) => total + item.price * item.quantity, 0);
+  // Cart items may have mixed currencies in theory; priceAmount is in whole
+  // cents, so the total is also in whole cents of the (assumed single) currency.
+  const cartTotal = cartItems.reduce((total, item) => total + item.priceAmount * item.quantity, 0);
 
   return (
     <CartContext.Provider value={{ cartItems, addToCart, removeFromCart, clearCart, cartTotal }}>
